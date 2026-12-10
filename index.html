@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nano Banana 3 — Live Capabilities Studio (BYOK)</title>
+  <meta name="description" content="Interactive real-time showcase of Google's Gemini Nano Banana 3 image model: native alpha transparency, 3D registered layer decomposition, hard mask editing, editable layered SVG, dense visual perception (3D relighting & depth parallax), and 4K/8K upscaling." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">🍌</div>
+      <div>
+        <div class="brand-title">Nano Banana 3 <span class="pill-live"><span class="dot"></span>BYOK v1beta</span></div>
+        <div class="brand-sub">gemini-nano-banana-3 · Interactive Capabilities Lab</div>
+      </div>
+    </div>
+
+    <nav class="tabs" id="mainTabs">
+      <button class="tab active" data-tab="alpha">
+        <span class="tab-icon">✦</span>
+        <span>Alpha Studio</span>
+      </button>
+      <button class="tab" data-tab="layers">
+        <span class="tab-icon">❖</span>
+        <span>3D Layer Stack</span>
+      </button>
+      <button class="tab" data-tab="mask">
+        <span class="tab-icon">✎</span>
+        <span>Surgical Mask</span>
+      </button>
+      <button class="tab" data-tab="svg">
+        <span class="tab-icon">◈</span>
+        <span>Editable SVG</span>
+      </button>
+      <button class="tab" data-tab="perception">
+        <span class="tab-icon">◐</span>
+        <span>3D Perception</span>
+      </button>
+      <button class="tab" data-tab="upscale">
+        <span class="tab-icon">⤢</span>
+        <span>Hyper-Upscale</span>
+      </button>
+    </nav>
+
+    <div class="topbar-right">
+      <button class="btn-key" id="openKeyModalBtn" title="Bring Your Own Gemini API Key">
+        <span class="key-dot" id="keyStatusDot"></span>
+        <span id="keyStatusLabel">Set API Key</span>
+      </button>
+      <button class="btn-ghost" id="toggleTrayBtn" title="Session Media Gallery">
+        <span>Gallery</span>
+        <span class="badge-count" id="trayCount">0</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- ==================== TAB 1: ALPHA STUDIO ==================== -->
+    <section class="panel active" id="panel-alpha">
+      <aside class="sidebar">
+        <div class="panel-header">
+          <h2>Native Alpha Transparency</h2>
+          <p>True RGBA PNGs with zero background halo, plus stateful multi-turn conversational editing.</p>
+        </div>
+
+        <div class="field">
+          <label>Quick Mind-Blow Presets</label>
+          <div class="chips" id="alphaPresets">
+            <button class="chip" data-prompt="A miniature brass steampunk astrolabe compass with glowing sapphire crystal core, intricate gears, crisp silhouette, studio product render, no drop shadow">Steampunk Compass</button>
+            <button class="chip" data-prompt="An iridescent glass potion bottle filled with glowing nebula stardust and floating golden stars, cork stopper, crisp edges, no drop shadow">Nebula Potion</button>
+            <button class="chip" data-prompt="A futuristic translucent cyber-sneaker with neon yellow air-sole and carbon fiber weave, 3D product render, crisp silhouette, no drop shadow">Cyber Sneaker</button>
+            <button class="chip" data-prompt="A delicate hand-painted porcelain koi fish swimming mid-turn with flowing silk-like fins, crisp edges, isolated object, no drop shadow">Porcelain Koi</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="alphaPrompt">Prompt</label>
+          <textarea id="alphaPrompt" rows="4" placeholder="Describe an object, icon, or scene...">A miniature brass steampunk astrolabe compass with glowing sapphire crystal core, intricate gears, crisp silhouette, studio product render, no drop shadow</textarea>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="alphaBg">Background</label>
+            <select id="alphaBg">
+              <option value="transparent" selected>Transparent (RGBA)</option>
+              <option value="auto">Auto</option>
+              <option value="opaque">Opaque</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="alphaAspect">Aspect Ratio</label>
+            <select id="alphaAspect">
+              <option value="1:1" selected>1:1 Square</option>
+              <option value="16:9">16:9 Wide</option>
+              <option value="3:4">3:4 Portrait</option>
+              <option value="4:3">4:3 Classic</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="alphaSize">Resolution</label>
+            <select id="alphaSize">
+              <option value="1K" selected>1K (Fast)</option>
+              <option value="2K">2K (High)</option>
+              <option value="4K">4K (Ultra)</option>
+              <option value="8K">8K (Max)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="alphaThinking">Thinking</label>
+            <select id="alphaThinking">
+              <option value="minimal">Minimal (Fastest)</option>
+              <option value="medium" selected>Medium (Default)</option>
+              <option value="high">High (Precision)</option>
+            </select>
+          </div>
+        </div>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="alphaSearch" />
+          <span>Enable Google Search grounding</span>
+        </label>
+
+        <button class="btn-primary" id="alphaGenerateBtn">
+          <span>Generate with Nano Banana 3</span>
+        </button>
+
+        <div class="divider"></div>
+
+        <div class="field" id="alphaFollowupBox" style="opacity:0.5; pointer-events:none;">
+          <label for="alphaFollowup">Multi-Turn Edit <span class="tag-mono">previous_interaction_id</span></label>
+          <div class="inline-form">
+            <input type="text" id="alphaFollowup" placeholder="e.g. Make it weathered copper with emerald glow" />
+            <button class="btn-secondary" id="alphaFollowupBtn">Edit</button>
+          </div>
+        </div>
+
+        <details class="inspector">
+          <summary>API Request &amp; Latency</summary>
+          <pre id="alphaInspector">No request sent yet.</pre>
+        </details>
+      </aside>
+
+      <div class="stage">
+        <div class="stage-toolbar">
+          <div class="backdrop-switcher" id="backdropSwitcher">
+            <span class="toolbar-label">Backdrop:</span>
+            <button class="pill active" data-backdrop="checker">Alpha Checker</button>
+            <button class="pill" data-backdrop="dark">Obsidian</button>
+            <button class="pill" data-backdrop="light">Studio White</button>
+            <button class="pill" data-backdrop="neon">Aurora Mesh</button>
+            <button class="pill" data-backdrop="hero">Mock UI Card</button>
+          </div>
+          <div class="stage-actions" id="alphaActions" hidden>
+            <button class="btn-chip" data-send-to="layers">→ 3D Layers</button>
+            <button class="btn-chip" data-send-to="mask">→ Mask Edit</button>
+            <button class="btn-chip" data-send-to="perception">→ 3D Perception</button>
+            <button class="btn-chip" data-send-to="upscale">→ Upscale</button>
+            <button class="btn-chip" id="alphaDownloadBtn">↓ PNG</button>
+          </div>
+        </div>
+
+        <div class="canvas-viewport backdrop-checker" id="alphaViewport">
+          <div class="empty-state" id="alphaEmpty">
+            <div class="empty-icon">✦</div>
+            <h3>True Native Alpha Transparency</h3>
+            <p>Connect your Gemini API key (top right) and click <strong>Generate</strong> to create a crisp RGBA asset, then test it live over backdrops &amp; mock UI cards.</p>
+          </div>
+          <div class="mock-hero-card" id="alphaMockHero" hidden>
+            <div class="mock-hero-copy">
+              <span class="mock-badge">LIVE ALPHA COMPOSITE</span>
+              <h2>Zero Halo. Pixel-True Alpha.</h2>
+              <p>Drag the generated PNG anywhere on this card — Nano Banana 3 renders real transparency natively.</p>
+            </div>
+          </div>
+          <img id="alphaResultImg" class="draggable-asset" hidden alt="Generated asset" />
+          <div class="loader-overlay" id="alphaLoader" hidden>
+            <div class="spinner"></div>
+            <div class="loader-text">Synthesizing directly with <code>gemini-nano-banana-3</code>...</div>
+          </div>
+        </div>
+
+        <div class="stage-footer" id="alphaMeta">100% Client-Side BYOK · Calls <code>generativelanguage.googleapis.com/v1beta/interactions</code> directly</div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: 3D LAYER STACK ==================== -->
+    <section class="panel" id="panel-layers">
+      <aside class="sidebar">
+        <div class="panel-header">
+          <h2>Registered Layer Decomposition</h2>
+          <p>Split any scene into 3–5 pixel-registered full-canvas RGBA PNGs in a single call — then orbit the 3D exploded stack.</p>
+        </div>
+
+        <div class="field">
+          <label>Step 1: Source Scene</label>
+          <div class="source-preview-box" id="layersSourceBox">
+            <img id="layersSourceThumb" hidden alt="Source scene" />
+            <div class="source-placeholder" id="layersSourcePlaceholder">No scene loaded yet</div>
+          </div>
+          <div class="row-2" style="margin-top:8px;">
+            <button class="btn-secondary" id="layersGenSceneBtn">✦ Generate Rich Scene</button>
+            <label class="btn-secondary file-btn">
+              ↑ Upload Image
+              <input type="file" id="layersUpload" accept="image/*" hidden />
+            </label>
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="layersCount">Target Layers</label>
+            <select id="layersCount">
+              <option value="3">3 Layers (Fast)</option>
+              <option value="4" selected>4 Layers</option>
+              <option value="5">5 Layers (Rich)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="layersAspect">Aspect Ratio</label>
+            <select id="layersAspect">
+              <option value="16:9" selected>16:9 Wide</option>
+              <option value="1:1">1:1 Square</option>
+              <option value="4:3">4:3 Classic</option>
+            </select>
+          </div>
+        </div>
+
+        <button class="btn-primary" id="layersDecomposeBtn" disabled>
+          <span>❖ Decompose into 3D Layers</span>
+        </button>
+
+        <div class="divider"></div>
+
+        <div class="field">
+          <label>Exploded Layers (<span id="layersListCount">0</span>)</label>
+          <div class="layer-list" id="layersList">
+            <div class="muted-note">Decomposed layers will appear here with visibility toggles and downloads.</div>
+          </div>
+        </div>
+
+        <details class="inspector">
+          <summary>Model Notes &amp; API Payload</summary>
+          <pre id="layersInspector">No request sent yet.</pre>
+        </details>
+      </aside>
+
+      <div class="stage">
+        <div class="stage-toolbar">
+          <div class="control-group">
+            <label class="toolbar-label">Z-Spacing:</label>
+            <input type="range" id="layerSpacing" min="0" max="120" value="55" />
+            <span class="mono-val" id="layerSpacingVal">55px</span>
+          </div>
+          <div class="control-group">
+            <button class="pill active" id="layerModeOrbit">3D Orbit Stack</button>
+            <button class="pill" id="layerModeParallax">Live Mouse Parallax</button>
+            <button class="pill" id="layerResetView">Reset Angle</button>
+          </div>
+        </div>
+
+        <div class="canvas-viewport layers-3d-viewport" id="layersViewport">
+          <div class="empty-state" id="layersEmpty">
+            <div class="empty-icon">❖</div>
+            <h3>3D Exploded Layer Stack</h3>
+            <p>Click <strong>Generate Rich Scene</strong> (or upload/send any image), then hit <strong>Decompose</strong>. Drag to rotate the separated RGBA planes in 3D!</p>
+          </div>
+          <div class="stack-scene" id="stackScene" hidden>
+            <div class="stack-pivot" id="stackPivot"></div>
+          </div>
+          <div class="loader-overlay" id="layersLoader" hidden>
+            <div class="spinner"></div>
+            <div class="loader-text" id="layersLoaderText">Decomposing scene into pixel-registered RGBA layers...</div>
+          </div>
+        </div>
+
+        <div class="stage-footer" id="layersMeta">Tip: Drag on the canvas to tilt the 3D stack, or switch to Live Mouse Parallax!</div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: SURGICAL MASK ==================== -->
+    <section class="panel" id="panel-mask">
+      <aside class="sidebar">
+        <div class="panel-header">
+          <h2>Hard Mask-Based Editing</h2>
+          <p>Paint directly on the image. Pixels outside your mask stay mathematically locked via <code>image_metadata</code>.</p>
+        </div>
+
+        <div class="field">
+          <label>Step 1: Base Image</label>
+          <div class="row-2">
+            <button class="btn-secondary" id="maskGenBaseBtn">✦ Generate Sample</button>
+            <label class="btn-secondary file-btn">
+              ↑ Upload Image
+              <input type="file" id="maskUpload" accept="image/*" hidden />
+            </label>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Step 2: Paint Mask on Canvas</label>
+          <div class="row-2">
+            <button class="pill active" id="maskToolBrush">Brush</button>
+            <button class="pill" id="maskToolErase">Eraser</button>
+          </div>
+          <div class="control-group" style="margin-top:8px;">
+            <span class="toolbar-label">Brush Size</span>
+            <input type="range" id="maskBrushSize" min="10" max="120" value="44" />
+            <span class="mono-val" id="maskBrushVal">44px</span>
+          </div>
+          <button class="btn-ghost" id="maskClearBtn" style="margin-top:6px; width:100%;">Clear Mask</button>
+        </div>
+
+        <div class="field">
+          <label for="maskPrompt">Step 3: Replacement Prompt</label>
+          <textarea id="maskPrompt" rows="3" placeholder="Describe what should replace the painted region...">Replace the masked area with a glowing bioluminescent glass teapot filled with golden tea</textarea>
+        </div>
+
+        <button class="btn-primary" id="maskApplyBtn" disabled>
+          <span>✎ Apply Surgical Edit</span>
+        </button>
+
+        <details class="inspector">
+          <summary>API Request &amp; Latency</summary>
+          <pre id="maskInspector">No request sent yet.</pre>
+        </details>
+      </aside>
+
+      <div class="stage">
+        <div class="stage-toolbar">
+          <div class="control-group">
+            <button class="pill active" id="maskViewPaint">Paint Mask</button>
+            <button class="pill" id="maskViewCompare" disabled>Before / After Wipe</button>
+          </div>
+          <div class="stage-actions" id="maskActions" hidden>
+            <button class="btn-chip" id="maskPromoteBtn">Use Result as New Base</button>
+            <button class="btn-chip" id="maskDownloadBtn">↓ PNG</button>
+          </div>
+        </div>
+
+        <div class="canvas-viewport" id="maskViewport">
+          <div class="empty-state" id="maskEmpty">
+            <div class="empty-icon">✎</div>
+            <h3>Pixel-Locked Hard Masking</h3>
+            <p>Generate a sample scene or upload an image, brush over any object, and watch Nano Banana 3 replace ONLY what you painted.</p>
+          </div>
+
+          <div class="mask-editor-wrap" id="maskEditorWrap" hidden>
+            <canvas id="maskBaseCanvas"></canvas>
+            <canvas id="maskDrawCanvas"></canvas>
+          </div>
+
+          <div class="wipe-container" id="maskWipeWrap" hidden>
+            <img id="maskAfterImg" alt="Edited result" />
+            <div class="wipe-before" id="maskWipeBefore">
+              <img id="maskBeforeImg" alt="Original base" />
+            </div>
+            <input type="range" class="wipe-slider" id="maskWipeSlider" min="0" max="100" value="50" />
+            <div class="wipe-handle" id="maskWipeHandle"></div>
+            <span class="wipe-label left">ORIGINAL</span>
+            <span class="wipe-label right">MASK EDITED</span>
+          </div>
+
+          <div class="loader-overlay" id="maskLoader" hidden>
+            <div class="spinner"></div>
+            <div class="loader-text" id="maskLoaderText">Applying pixel-locked hard mask edit...</div>
+          </div>
+        </div>
+
+        <div class="stage-footer" id="maskMeta">Paint with your mouse to create the lossless white-on-black mask sent to Nano Banana 3.</div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: EDITABLE SVG ==================== -->
+    <section class="panel" id="panel-svg">
+      <aside class="sidebar">
+        <div class="panel-header">
+          <h2>Layered SVG Generation</h2>
+          <p><code>task: "svg_layering"</code> outputs both a flattened preview AND a real layered SVG with editable <code>&lt;text&gt;</code> &amp; <code>&lt;g&gt;</code> groups.</p>
+        </div>
+
+        <div class="field">
+          <label>Poster &amp; Vector Presets</label>
+          <div class="chips" id="svgPresets">
+            <button class="chip" data-prompt="Minimalist mid-century modern jazz festival poster titled 'TOKYO JAZZ 2026' with bold geometric saxophone silhouette, warm terracotta, cobalt blue, and cream palette">Jazz Poster</button>
+            <button class="chip" data-prompt="Retro Swiss International Style exhibition poster titled 'BAUHAUS LAB' with clean grid typography, primary red, yellow, and black geometric circles and triangles">Swiss Poster</button>
+            <button class="chip" data-prompt="Clean modern startup brand launch badge and emblem titled 'ORBITAL AI' with minimalist planetary ring logo, crisp vector shapes, deep navy and gold">Brand Emblem</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="svgPrompt">Prompt</label>
+          <textarea id="svgPrompt" rows="4">Minimalist mid-century modern jazz festival poster titled 'TOKYO JAZZ 2026' with bold geometric saxophone silhouette, warm terracotta, cobalt blue, and cream palette</textarea>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="svgAspect">Aspect Ratio</label>
+            <select id="svgAspect">
+              <option value="3:4" selected>3:4 Poster</option>
+              <option value="1:1">1:1 Emblem</option>
+              <option value="16:9">16:9 Banner</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="svgThinking">Thinking</label>
+            <select id="svgThinking">
+              <option value="medium" selected>Medium</option>
+              <option value="high">High</option>
+            </select>
+          </div>
+        </div>
+
+        <button class="btn-primary" id="svgGenerateBtn">
+          <span>◈ Generate Editable SVG</span>
+        </button>
+
+        <div class="divider"></div>
+
+        <div class="field">
+          <label>Live Editable <code>&lt;text&gt;</code> Nodes</label>
+          <div id="svgTextEditors" class="svg-editors-list">
+            <div class="muted-note">Generated SVG text elements will become live editable inputs here!</div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>SVG <code>&lt;g&gt;</code> Layers</label>
+          <div id="svgGroupToggles" class="svg-editors-list">
+            <div class="muted-note">Toggle individual vector groups on/off.</div>
+          </div>
+        </div>
+
+        <details class="inspector">
+          <summary>API Request &amp; Latency</summary>
+          <pre id="svgInspector">No request sent yet.</pre>
+        </details>
+      </aside>
+
+      <div class="stage">
+        <div class="stage-toolbar">
+          <div class="control-group">
+            <button class="pill active" data-svg-view="svg">Live Interactive SVG</button>
+            <button class="pill" data-svg-view="png">Flattened PNG</button>
+            <button class="pill" data-svg-view="split">Side by Side</button>
+            <button class="pill" data-svg-view="code">SVG Source</button>
+          </div>
+          <div class="stage-actions" id="svgActions" hidden>
+            <button class="btn-chip" id="svgDownloadBtn">↓ Download .SVG</button>
+          </div>
+        </div>
+
+        <div class="canvas-viewport" id="svgViewport">
+          <div class="empty-state" id="svgEmpty">
+            <div class="empty-icon">◈</div>
+            <h3>True Layered Vector Output</h3>
+            <p>Generate a poster or emblem — then edit its <code>&lt;text&gt;</code> typography and toggle <code>&lt;g&gt;</code> vector layers live in real time.</p>
+          </div>
+
+          <div class="svg-stage-wrap" id="svgStageWrap" hidden>
+            <div class="svg-box" id="svgLiveContainer"></div>
+            <div class="svg-box" id="svgPngContainer" hidden>
+              <img id="svgPreviewImg" alt="Flattened PNG preview" />
+            </div>
+            <pre class="svg-code-box" id="svgCodeContainer" hidden></pre>
+          </div>
+
+          <div class="loader-overlay" id="svgLoader" hidden>
+            <div class="spinner"></div>
+            <div class="loader-text">Vectorizing layered SVG + PNG preview...</div>
+          </div>
+        </div>
+
+        <div class="stage-footer" id="svgMeta">Ready · Edit any detected <code>&lt;text&gt;</code> node on the left to watch the live vector update instantly!</div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: 3D PERCEPTION ==================== -->
+    <section class="panel" id="panel-perception">
+      <aside class="sidebar">
+        <div class="panel-header">
+          <h2>Dense Visual Perception</h2>
+          <p>Extract pixel-aligned <strong>Metric Depth</strong>, <strong>3D Surface Normals</strong>, or <strong>Instance Segmentation</strong> — then drive live 3D parallax &amp; interactive flashlight relighting!</p>
+        </div>
+
+        <div class="field">
+          <label>Step 1: Source Photo</label>
+          <div class="source-preview-box" id="percSourceBox">
+            <img id="percSourceThumb" hidden alt="Perception source" />
+            <div class="source-placeholder" id="percSourcePlaceholder">No photo loaded yet</div>
+          </div>
+          <div class="row-2" style="margin-top:8px;">
+            <button class="btn-secondary" id="percGenPhotoBtn">✦ Generate 3D Scene</button>
+            <label class="btn-secondary file-btn">
+              ↑ Upload Photo
+              <input type="file" id="percUpload" accept="image/*" hidden />
+            </label>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Step 2: Perception Modality</label>
+          <div class="mode-cards" id="percModes">
+            <button class="mode-card active" data-mode="normals">
+              <strong>3D Surface Normals</strong>
+              <span>Unlocks live mouse-driven flashlight relighting!</span>
+            </button>
+            <button class="mode-card" data-mode="depth">
+              <strong>Metric Depth Map</strong>
+              <span>Unlocks live 2.5D depth-parallax tilt!</span>
+            </button>
+            <button class="mode-card" data-mode="segmentation">
+              <strong>Dense Segmentation</strong>
+              <span>Pixel-aligned per-object masks</span>
+            </button>
+          </div>
+        </div>
+
+        <button class="btn-primary" id="percRunBtn" disabled>
+          <span>◐ Extract Visual Perception Map</span>
+        </button>
+
+        <details class="inspector">
+          <summary>API Request &amp; Latency</summary>
+          <pre id="percInspector">No request sent yet.</pre>
+        </details>
+      </aside>
+
+      <div class="stage">
+        <div class="stage-toolbar">
+          <div class="control-group">
+            <button class="pill active" id="percViewWipe">Split-Wipe Inspector</button>
+            <button class="pill" id="percViewInteractive" disabled>⚡ Live 3D Interactive FX</button>
+          </div>
+          <div class="control-group" id="percLightControls" hidden>
+            <span class="toolbar-label">Light Color:</span>
+            <input type="color" id="percLightColor" value="#ffd466" />
+            <span class="toolbar-label">Intensity:</span>
+            <input type="range" id="percLightIntensity" min="0.4" max="2.5" step="0.1" value="1.5" />
+          </div>
+        </div>
+
+        <div class="canvas-viewport" id="percViewport">
+          <div class="empty-state" id="percEmpty">
+            <div class="empty-icon">◐</div>
+            <h3>Promptable Dense Visual Perception</h3>
+            <p>Generate a 3D scene (e.g., marble bust), extract its <strong>3D Surface Normals</strong> or <strong>Depth Map</strong>, then move your cursor to relight or tilt it in real time!</p>
+          </div>
+
+          <div class="wipe-container" id="percWipeWrap" hidden>
+            <img id="percMapImg" alt="Perception map" />
+            <div class="wipe-before" id="percWipeBefore">
+              <img id="percOrigImg" alt="Original photo" />
+            </div>
+            <input type="range" class="wipe-slider" id="percWipeSlider" min="0" max="100" value="50" />
+            <div class="wipe-handle" id="percWipeHandle"></div>
+            <span class="wipe-label left">ORIGINAL RGB</span>
+            <span class="wipe-label right" id="percRightLabel">3D NORMALS</span>
+          </div>
+
+          <div class="fx-canvas-wrap" id="percFxWrap" hidden>
+            <canvas id="percFxCanvas"></canvas>
+            <div class="fx-hint" id="percFxHint">Move your cursor over the image to shine a real-time 3D light!</div>
+          </div>
+
+          <div class="loader-overlay" id="percLoader" hidden>
+            <div class="spinner"></div>
+            <div class="loader-text" id="percLoaderText">Computing dense visual perception map...</div>
+          </div>
+        </div>
+
+        <div class="stage-footer" id="percMeta">Ready · Normals unlock real-time relighting; Depth unlocks 2.5D parallax.</div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 6: HYPER-UPSCALE ==================== -->
+    <section class="panel" id="panel-upscale">
+      <aside class="sidebar">
+        <div class="panel-header">
+          <h2>Direct Hyper-Upscaling</h2>
+          <p><code>task: "upscale"</code> enhances 1K → 2K / 4K (and 2K+ → 8K) with zero prompt drift. Hover to inspect with the 4x Magnifying Loupe.</p>
+        </div>
+
+        <div class="field">
+          <label>Source Image</label>
+          <div class="source-preview-box">
+            <img id="upscaleSourceThumb" hidden alt="Upscale source" />
+            <div class="source-placeholder" id="upscaleSourcePlaceholder">No image loaded yet</div>
+          </div>
+          <div class="row-2" style="margin-top:8px;">
+            <button class="btn-secondary" id="upscaleGenBtn">✦ Generate 1K Sample</button>
+            <label class="btn-secondary file-btn">
+              ↑ Upload Image
+              <input type="file" id="upscaleUpload" accept="image/*" hidden />
+            </label>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="upscaleTarget">Target Resolution</label>
+          <select id="upscaleTarget">
+            <option value="2K">2K Upscale (Fast)</option>
+            <option value="4K" selected>4K Ultra-HD</option>
+            <option value="8K">8K Extreme (Requires ≥ 2K input)</option>
+          </select>
+        </div>
+
+        <button class="btn-primary" id="upscaleRunBtn" disabled>
+          <span>⤢ Upscale with Nano Banana 3</span>
+        </button>
+
+        <details class="inspector">
+          <summary>API Request &amp; Latency</summary>
+          <pre id="upscaleInspector">No request sent yet.</pre>
+        </details>
+      </aside>
+
+      <div class="stage">
+        <div class="stage-toolbar">
+          <span class="toolbar-label" id="upscaleDimBadge">Hover over the result to inspect 4x split loupe (Original vs Upscaled)</span>
+          <div class="stage-actions" id="upscaleActions" hidden>
+            <button class="btn-chip" id="upscaleDownloadBtn">↓ Download Upscaled PNG</button>
+          </div>
+        </div>
+
+        <div class="canvas-viewport" id="upscaleViewport">
+          <div class="empty-state" id="upscaleEmpty">
+            <div class="empty-icon">⤢</div>
+            <h3>Direct Image-Only Upscaler</h3>
+            <p>Generate a 1K sample or send any image from the gallery, then upscale it to 4K and hover with the 4x magnifying loupe.</p>
+          </div>
+
+          <div class="loupe-stage" id="upscaleLoupeStage" hidden>
+            <img id="upscaleResultImg" alt="Upscaled result" />
+            <div class="loupe" id="upscaleLoupe" hidden>
+              <div class="loupe-half left">
+                <canvas id="loupeOrigCanvas" width="140" height="280"></canvas>
+                <span>BEFORE</span>
+              </div>
+              <div class="loupe-half right">
+                <canvas id="loupeUpCanvas" width="140" height="280"></canvas>
+                <span>UPSCALED</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="loader-overlay" id="upscaleLoader" hidden>
+            <div class="spinner"></div>
+            <div class="loader-text" id="upscaleLoaderText">Upscaling with Nano Banana 3...</div>
+          </div>
+        </div>
+
+        <div class="stage-footer" id="upscaleMeta">Ready · Image-only upscale omits aspect_ratio and preserves exact composition.</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- BYOK API KEY MODAL -->
+  <div class="modal-backdrop" id="keyModalBackdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="keyModalTitle">
+      <div class="modal-header">
+        <div>
+          <h3 id="keyModalTitle">Bring Your Own Gemini API Key</h3>
+          <p class="modal-sub">Required for live <code>gemini-nano-banana-3</code> generation (paid-tier Gemini API key).</p>
+        </div>
+        <button class="btn-ghost" id="closeKeyModalBtn">✕</button>
+      </div>
+
+      <div class="privacy-box">
+        <strong>100% Client-Side &amp; Private</strong>
+        <p>This static showcase has <strong>no backend server</strong>. Your API key stays strictly inside your browser and is sent directly to <code>generativelanguage.googleapis.com</code> via <code>x-goog-api-key</code>.</p>
+      </div>
+
+      <div class="field">
+        <label for="apiKeyInput">Gemini API Key</label>
+        <input type="password" id="apiKeyInput" placeholder="AIza..." autocomplete="off" spellcheck="false" />
+      </div>
+
+      <label class="checkbox-row">
+        <input type="checkbox" id="rememberKeyCheckbox" />
+        <span>Remember in this browser (<code>localStorage</code>) — unchecked uses tab-only <code>sessionStorage</code></span>
+      </label>
+
+      <div class="modal-status" id="keyTestStatus"></div>
+
+      <div class="modal-actions">
+        <a class="btn-ghost" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Get API Key ↗</a>
+        <div class="modal-actions-right">
+          <button class="btn-ghost" id="clearKeyBtn">Clear</button>
+          <button class="btn-secondary" id="testKeyBtn">Test Key</button>
+          <button class="btn-primary" id="saveKeyBtn">Save &amp; Continue</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SESSION GALLERY DRAWER -->
+  <aside class="tray-drawer" id="trayDrawer" hidden>
+    <div class="tray-header">
+      <h3>Session Gallery</h3>
+      <button class="btn-ghost" id="closeTrayBtn">✕</button>
+    </div>
+    <p class="tray-sub">Click any generated image to send it directly into another Nano Banana 3 lab.</p>
+    <div class="tray-grid" id="trayGrid"></div>
+  </aside>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
