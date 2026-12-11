@@ -89,7 +89,7 @@
           <div class="field">
             <label for="alphaBg">Background</label>
             <select id="alphaBg">
-              <option value="transparent" selected>Transparent (RGBA)</option>
+              <option value="transparent" selected>Transparent</option>
               <option value="auto">Auto</option>
               <option value="opaque">Opaque</option>
             </select>
@@ -118,9 +118,9 @@
           <div class="field">
             <label for="alphaThinking">Thinking</label>
             <select id="alphaThinking">
-              <option value="minimal">Minimal (Fastest)</option>
-              <option value="medium" selected>Medium (Default)</option>
-              <option value="high">High (Precision)</option>
+              <option value="minimal">Minimal</option>
+              <option value="medium" selected>Medium</option>
+              <option value="high">High</option>
             </select>
           </div>
         </div>
@@ -220,9 +220,9 @@
           <div class="field">
             <label for="layersCount">Target Layers</label>
             <select id="layersCount">
-              <option value="3">3 Layers (Fast)</option>
+              <option value="3">3 Layers</option>
               <option value="4" selected>4 Layers</option>
-              <option value="5">5 Layers (Rich)</option>
+              <option value="5">5 Layers</option>
             </select>
           </div>
           <div class="field">
@@ -242,7 +242,7 @@
         <div class="divider"></div>
 
         <div class="field">
-          <label>Exploded Layers (<span id="layersListCount">0</span>)</label>
+          <label>Exploded Layers <span class="badge-count" id="layersListCount">0</span></label>
           <div class="layer-list" id="layersList">
             <div class="muted-note">Decomposed layers will appear here with visibility toggles and downloads.</div>
           </div>
@@ -577,7 +577,7 @@
 
           <div class="fx-canvas-wrap" id="percFxWrap" hidden>
             <canvas id="percFxCanvas"></canvas>
-            <div class="fx-hint" id="percFxHint">Move your cursor over the image to shine a real-time 3D light!</div>
+            <div class="fx-hint" id="percFxHint">Move your cursor (or drag) over the image to shine a real-time 3D light!</div>
           </div>
 
           <div class="loader-overlay" id="percLoader" hidden>
@@ -618,7 +618,7 @@
           <select id="upscaleTarget">
             <option value="2K">2K Upscale (Fast)</option>
             <option value="4K" selected>4K Ultra-HD</option>
-            <option value="8K">8K Extreme (Requires ≥ 2K input)</option>
+            <option value="8K">8K Extreme (needs ≥ 2K source)</option>
           </select>
         </div>
 
@@ -634,7 +634,7 @@
 
       <div class="stage">
         <div class="stage-toolbar">
-          <span class="toolbar-label" id="upscaleDimBadge">Hover over the result to inspect 4x split loupe (Original vs Upscaled)</span>
+          <span class="toolbar-label" id="upscaleDimBadge">Hover or drag over the result to inspect the 4x split loupe (Original vs Upscaled)</span>
           <div class="stage-actions" id="upscaleActions" hidden>
             <button class="btn-chip" id="upscaleDownloadBtn">↓ Download Upscaled PNG</button>
           </div>

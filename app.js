@@ -231,9 +231,23 @@ function extractInteractionParts(interaction) {
   };
 }
 
+// On stacked (tablet/phone) layouts the stage sits below the controls: bring it into view
+// so the loader and result are visible without hunting for them.
+const stackedLayout = window.matchMedia("(max-width: 960px)");
+function revealActiveStage() {
+  if (!stackedLayout.matches) return;
+  const stage = document.querySelector(".panel.active .stage");
+  if (!stage) return;
+  const rect = stage.getBoundingClientRect();
+  if (rect.top > window.innerHeight * 0.5 || rect.bottom < 120) {
+    stage.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+
 async function callNanoBanana(payload, previewOverride = null) {
   const apiKey = requireApiKey();
   if (!apiKey) throw new Error("API key required.");
+  revealActiveStage();
 
   const t0 = performance.now();
   const controller = new AbortController();
@@ -416,6 +430,9 @@ function renderGallery() {
 function switchTab(tabName) {
   document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.tab === tabName));
   document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === `panel-${tabName}`));
+  const activeTab = document.querySelector(`.tab[data-tab="${tabName}"]`);
+  activeTab?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+  if (stackedLayout.matches && window.scrollY > 0) window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function sendImageToTab(dataUrl, targetTab) {
@@ -801,6 +818,7 @@ async function loadMaskBaseImage(dataUrl) {
   $("maskViewPaint").classList.add("active");
   $("maskViewCompare").classList.remove("active");
   $("maskApplyBtn").disabled = false;
+  revealActiveStage();
 }
 
 $("maskUpload").addEventListener("change", async (e) => {
