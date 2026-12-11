@@ -1,5 +1,7 @@
 # Nano Banana 3 — Live Capabilities Studio (BYOK)
 
+**[Try it live → https://yasind24.github.io/nano-banana-3-studio/](https://yasind24.github.io/nano-banana-3-studio/)**
+
 An interactive, 100% client-side **Bring Your Own Key (BYOK)** showcase for Google's **`gemini-nano-banana-3`** image generation and visual perception model.
 
 ## Live Capabilities Included
