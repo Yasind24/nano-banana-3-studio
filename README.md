@@ -13,6 +13,14 @@ An interactive, 100% client-side **Bring Your Own Key (BYOK)** showcase for Goog
 5. **3D Perception (Normals / Depth / Segmentation)** — Extracts pixel-aligned 3D surface normals, metric depth maps, or dense instance segmentation, powering **real-time mouse-driven 3D flashlight relighting** and **2.5D depth parallax**.
 6. **Hyper-Upscale (`task: "upscale"`)** — Direct image-only upscaling (`2K` / `4K` / `8K`) with a 4× split magnifying loupe.
 
+## Install as an Agent Skill
+
+This repository also ships as a reusable **Agent Skill** ([`skills/nano-banana-3-studio/SKILL.md`](./skills/nano-banana-3-studio/SKILL.md)) so AI coding agents can build Nano Banana 3 apps (alpha RGBA, 3D layer decomposition, hard masks, editable SVG, 3D perception relighting/depth, 4K/8K upscale, and zero-secret BYOK deployments):
+
+```sh
+npx skills add Yasind24/nano-banana-3-studio
+```
+
 ## Privacy & Security (Zero Secrets)
 
 - **100% static site** — no backend server, no embedded keys, no secrets in git.
