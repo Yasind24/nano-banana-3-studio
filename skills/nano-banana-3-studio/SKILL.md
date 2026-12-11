@@ -153,6 +153,7 @@ Single-turn only (no `previous_interaction_id`, no tools; `thinking_level` `"med
 Request lossless `mime_type: "image/png"` with `thinking_level: "high"` to avoid JPEG artifacts:
 - **3D Surface Normals**: Ask for a pixel-aligned tangent-space RGB normal map (`X=R`, `Y=G`, `Z=B`, flat facing `#8080FF`), then compute real-time Lambertian + Blinn-Phong point-light relighting on an HTML5 Canvas (`dot(N, L)`).
 - **Metric Depth Map**: Ask for continuous grayscale (`#FFFFFF` near, `#000000` far) with exact pixel alignment, then drive real-time 2.5D displacement parallax on Canvas.
+- **Match the source aspect ratio**: set `aspect_ratio` to the supported ratio nearest the source image (`1:1`, `2:3`, `3:2`, `3:4`, `4:3`, `4:5`, `5:4`, `9:16`, `16:9`, `21:9`). A mismatched ratio returns a re-framed map that no longer lines up with the source pixels. The same applies to layer decomposition.
 - **Dense Instance Segmentation**: Ask for vivid, solid, high-contrast flat color masks per object with crisp edges and no shading.
 
 ### 6. Direct Upscaling (`task: "upscale"`)
@@ -173,4 +174,6 @@ Pass **image-only** inputs (no text prompt, no tools) and **omit `aspect_ratio`*
 
 - Store the visitor's API key in `sessionStorage` by default (optional `localStorage` opt-in) and provide a one-click **Clear** button.
 - Validate keys cheaply with `GET https://generativelanguage.googleapis.com/v1beta/models/gemini-nano-banana-3` (`x-goog-api-key`).
+- Treat `svg_layering` output as untrusted before inlining it: parse with `DOMParser` (`image/svg+xml`), drop `<script>`, `<foreignObject>`, `<iframe>`/`<object>`/`<embed>` and animation elements, strip every `on*` attribute and any `javascript:` or external `href`/`src`. An inline SVG runs on the same origin that holds the visitor's key.
+- Escape any user or model text (prompts, filenames, SVG `id`s) before building HTML strings, or use `textContent`.
 - Never commit `.env` files, backend proxy keys, or hardcoded `AIza...` strings; audit with `grep -rnE "AIza[0-9A-Za-z_-]{20,}" .` before pushing.

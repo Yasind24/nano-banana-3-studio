@@ -302,6 +302,80 @@ function loadImage(src) {
   });
 }
 
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+}
+
+function firstImageOrThrow(res, what = "image") {
+  if (!res.images?.length) throw new Error(`No ${what} returned.`);
+  return res.images[0];
+}
+
+// Model-generated SVG is untrusted: strip anything that can run script before it touches the DOM
+// (the API key lives in this origin's storage).
+const SVG_BLOCKED_TAGS = new Set(["script", "foreignobject", "iframe", "object", "embed", "handler", "listener", "animate", "set", "animatemotion", "animatetransform"]);
+const SVG_URL_ATTRS = new Set(["href", "xlink:href", "src", "action", "formaction"]);
+
+function sanitizeSvg(svgText) {
+  const doc = new DOMParser().parseFromString(svgText, "image/svg+xml");
+  const root = doc.documentElement;
+  if (!root || root.nodeName.toLowerCase() !== "svg" || doc.getElementsByTagName("parsererror").length) {
+    return null;
+  }
+  const walk = (el) => {
+    for (const child of Array.from(el.children)) {
+      if (SVG_BLOCKED_TAGS.has(child.localName.toLowerCase())) {
+        child.remove();
+        continue;
+      }
+      walk(child);
+    }
+    for (const attr of Array.from(el.attributes)) {
+      const name = attr.name.toLowerCase();
+      const value = attr.value.replace(/[\s\u0000-\u001f]/g, "").toLowerCase();
+      const isHandler = name.startsWith("on");
+      const isScriptUrl = /javascript:|vbscript:/.test(value);
+      const isExternalUrl = SVG_URL_ATTRS.has(name) && !value.startsWith("#") && !value.startsWith("data:image/");
+      if (isHandler || isScriptUrl || isExternalUrl) el.removeAttribute(attr.name);
+    }
+  };
+  walk(root);
+  return document.importNode(root, true);
+}
+
+// Aspect ratios the model accepts; pick the one closest to the source image.
+const ASPECT_RATIOS = ["1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", "21:9"];
+
+function nearestAspectRatio(width, height) {
+  const target = Math.log(width / height);
+  let best = "1:1";
+  let bestDiff = Infinity;
+  for (const r of ASPECT_RATIOS) {
+    const [a, b] = r.split(":").map(Number);
+    const diff = Math.abs(Math.log(a / b) - target);
+    if (diff < bestDiff) {
+      bestDiff = diff;
+      best = r;
+    }
+  }
+  return best;
+}
+
+async function aspectRatioOf(dataUrl) {
+  const img = await loadImage(dataUrl);
+  return nearestAspectRatio(img.naturalWidth, img.naturalHeight);
+}
+
+function setSelectValue(select, value) {
+  if (!Array.from(select.options).some((o) => o.value === value)) {
+    const opt = document.createElement("option");
+    opt.value = value;
+    opt.textContent = `${value} (source)`;
+    select.appendChild(opt);
+  }
+  select.value = value;
+}
+
 function addToGallery(dataUrl, label) {
   state.gallery.unshift({ id: Date.now() + Math.random(), dataUrl, label });
   if (state.gallery.length > 24) state.gallery.pop();
@@ -321,7 +395,7 @@ function renderGallery() {
     card.className = "tray-card";
     card.innerHTML = `
       <img src="${item.dataUrl}" alt="" />
-      <div class="tray-card-title">${item.label}</div>
+      <div class="tray-card-title">${escapeHtml(item.label)}</div>
       <div class="tray-card-actions">
         <button data-target="layers">→ 3D Layers</button>
         <button data-target="mask">→ Mask</button>
@@ -398,7 +472,7 @@ $("backdropSwitcher").addEventListener("click", (e) => {
     state.alpha.dragY = oy + (e.clientY - sy);
     img.style.transform = `translate(${state.alpha.dragX}px, ${state.alpha.dragY}px)`;
   });
-  img.addEventListener("pointerup", () => (dragging = false));
+  for (const ev of ["pointerup", "pointercancel"]) img.addEventListener(ev, () => (dragging = false));
 })();
 
 async function runAlphaGenerate(isFollowup = false) {
@@ -436,7 +510,7 @@ async function runAlphaGenerate(isFollowup = false) {
     const res = await callNanoBanana(payload);
     if (!res.images?.length) throw new Error("No image returned.");
 
-    const dataUrl = toDataUrl(res.images[0]);
+    const dataUrl = toDataUrl(firstImageOrThrow(res));
     state.alpha.interactionId = res.id;
     state.alpha.dataUrl = dataUrl;
     state.alpha.dragX = 0;
@@ -491,6 +565,12 @@ function setLayersSource(dataUrl) {
   $("layersSourceThumb").hidden = false;
   $("layersSourcePlaceholder").hidden = true;
   $("layersDecomposeBtn").disabled = false;
+  // Layers must stay pixel-registered with the source, so follow its aspect ratio.
+  aspectRatioOf(dataUrl)
+    .then((ratio) => {
+      if (state.layers.sourceDataUrl === dataUrl) setSelectValue($("layersAspect"), ratio);
+    })
+    .catch(() => {});
 }
 
 $("layersUpload").addEventListener("change", async (e) => {
@@ -521,7 +601,7 @@ $("layersGenSceneBtn").addEventListener("click", async () => {
       },
     });
     if (!res.images?.length) throw new Error("No scene generated.");
-    const dataUrl = toDataUrl(res.images[0]);
+    const dataUrl = toDataUrl(firstImageOrThrow(res));
     setLayersSource(dataUrl);
     addToGallery(dataUrl, "Multi-plane Ramen Scene");
     showToast("Rich scene ready! Now click Decompose into 3D Layers.");
@@ -633,13 +713,14 @@ $("layerResetView").addEventListener("click", () => {
     state.layers.rotX = Math.max(-65, Math.min(65, rx - (e.clientY - sy) * 0.4));
     updateStackTransform();
   });
-  vp.addEventListener("pointerup", () => (dragging = false));
+  for (const ev of ["pointerup", "pointercancel"]) vp.addEventListener(ev, () => (dragging = false));
 })();
 
 $("layersDecomposeBtn").addEventListener("click", async () => {
   if (!state.layers.sourceDataUrl || !requireApiKey()) return;
   const layerCount = Number($("layersCount").value);
-  const aspect = $("layersAspect").value;
+  const aspect = await aspectRatioOf(state.layers.sourceDataUrl).catch(() => $("layersAspect").value);
+  setSelectValue($("layersAspect"), aspect);
   $("layersLoaderText").textContent = "Decomposing into pixel-registered RGBA layers (high thinking)...";
   $("layersLoader").hidden = false;
   $("layersDecomposeBtn").disabled = true;
@@ -749,7 +830,7 @@ $("maskGenBaseBtn").addEventListener("click", async () => {
         image_size: "1K",
       },
     });
-    const dataUrl = toDataUrl(res.images[0]);
+    const dataUrl = toDataUrl(firstImageOrThrow(res));
     await loadMaskBaseImage(dataUrl);
     addToGallery(dataUrl, "Tabletop Scene");
     showToast("Scene loaded! Paint over the coffee cup, then click Apply Surgical Edit.");
@@ -811,7 +892,7 @@ $("maskClearBtn").addEventListener("click", () => {
   canvas.addEventListener("pointermove", (e) => {
     if (state.mask.drawing) paint(e);
   });
-  canvas.addEventListener("pointerup", () => (state.mask.drawing = false));
+  for (const ev of ["pointerup", "pointercancel"]) canvas.addEventListener(ev, () => (state.mask.drawing = false));
 })();
 
 function exportLosslessMaskPng() {
@@ -886,7 +967,7 @@ $("maskApplyBtn").addEventListener("click", async () => {
     });
     if (!res.images?.length) throw new Error("No edited image returned.");
 
-    const resultUrl = toDataUrl(res.images[0]);
+    const resultUrl = toDataUrl(firstImageOrThrow(res));
     state.mask.resultDataUrl = resultUrl;
     $("maskBeforeImg").src = basePng;
     $("maskAfterImg").src = resultUrl;
@@ -995,7 +1076,7 @@ function wireLiveSvgInspector() {
       const name = g.getAttribute("id") || g.getAttribute("data-name") || `Layer Group ${idx + 1}`;
       const row = document.createElement("div");
       row.className = "svg-group-row";
-      row.innerHTML = `<span>${name}</span><input type="checkbox" checked />`;
+      row.innerHTML = `<span>${escapeHtml(name)}</span><input type="checkbox" checked />`;
       row.querySelector("input").addEventListener("change", (e) => {
         g.style.display = e.target.checked ? "" : "none";
       });
@@ -1029,12 +1110,20 @@ $("svgGenerateBtn").addEventListener("click", async () => {
     const res = await callNanoBanana(payload);
     if (!res.svg && !res.images?.length) throw new Error("No SVG or preview returned.");
 
-    state.svg.svgText = res.svg || "";
-    $("svgLiveContainer").innerHTML = res.svg || '<div class="muted-note">No SVG payload returned</div>';
-    $("svgCodeContainer").textContent = res.svg || "";
+    const cleanSvg = res.svg ? sanitizeSvg(res.svg) : null;
+    const liveContainer = $("svgLiveContainer");
+    liveContainer.replaceChildren();
+    if (cleanSvg) {
+      liveContainer.appendChild(cleanSvg);
+      state.svg.svgText = new XMLSerializer().serializeToString(cleanSvg);
+    } else {
+      liveContainer.innerHTML = `<div class="muted-note">${res.svg ? "SVG payload could not be parsed" : "No SVG payload returned"}</div>`;
+      state.svg.svgText = "";
+    }
+    $("svgCodeContainer").textContent = state.svg.svgText;
 
     if (res.images?.length) {
-      const previewUrl = toDataUrl(res.images[0]);
+      const previewUrl = toDataUrl(firstImageOrThrow(res));
       state.svg.previewDataUrl = previewUrl;
       $("svgPreviewImg").src = previewUrl;
       addToGallery(previewUrl, `SVG Preview: ${prompt.slice(0, 22)}…`);
@@ -1044,7 +1133,7 @@ $("svgGenerateBtn").addEventListener("click", async () => {
     $("svgStageWrap").hidden = false;
     $("svgActions").hidden = false;
     wireLiveSvgInspector();
-    setSvgView(res.svg ? "svg" : "png");
+    setSvgView(cleanSvg ? "svg" : "png");
 
     $("svgMeta").textContent = `Generated layered SVG (${(state.svg.svgText.length / 1024).toFixed(1)} KB) + PNG preview in ${(res.elapsed_ms / 1000).toFixed(1)}s`;
     $("svgInspector").textContent = JSON.stringify({ elapsed_ms: res.elapsed_ms, has_svg: Boolean(res.svg), request: res.request_preview }, null, 2);
@@ -1103,7 +1192,7 @@ $("percGenPhotoBtn").addEventListener("click", async () => {
         image_size: "1K",
       },
     });
-    const dataUrl = toDataUrl(res.images[0]);
+    const dataUrl = toDataUrl(firstImageOrThrow(res));
     setPerceptionSource(dataUrl);
     addToGallery(dataUrl, "3D Marble Bust Scene");
     showToast("Scene ready! Click Extract Visual Perception Map.");
@@ -1290,6 +1379,8 @@ $("percRunBtn").addEventListener("click", async () => {
 
   try {
     const src = stripDataUrl(state.perception.sourceDataUrl);
+    // The map is stretched over the source for the live FX, so it must share the source's aspect ratio.
+    const aspect = await aspectRatioOf(state.perception.sourceDataUrl);
     const payload = {
       model: MODEL,
       input: [
@@ -1301,14 +1392,14 @@ $("percRunBtn").addEventListener("click", async () => {
       response_format: {
         type: "image",
         mime_type: "image/png",
-        aspect_ratio: "4:3",
+        aspect_ratio: aspect,
         image_size: "1K",
       },
     };
     const res = await callNanoBanana(payload, { ...payload, input: `[source_image + ${mode} perception prompt]` });
     if (!res.images?.length) throw new Error("No perception map returned.");
 
-    const mapUrl = toDataUrl(res.images[0]);
+    const mapUrl = toDataUrl(firstImageOrThrow(res));
     state.perception.mapDataUrl = mapUrl;
     $("percOrigImg").src = state.perception.sourceDataUrl;
     $("percMapImg").src = mapUrl;
@@ -1378,7 +1469,7 @@ $("upscaleGenBtn").addEventListener("click", async () => {
         image_size: "1K",
       },
     });
-    const dataUrl = toDataUrl(res.images[0]);
+    const dataUrl = toDataUrl(firstImageOrThrow(res));
     setUpscaleSource(dataUrl);
     addToGallery(dataUrl, "1K Watch Macro");
     showToast("1K sample ready! Now upscale to 4K and hover with the loupe.");
@@ -1392,6 +1483,12 @@ $("upscaleGenBtn").addEventListener("click", async () => {
 $("upscaleRunBtn").addEventListener("click", async () => {
   if (!state.upscale.sourceDataUrl || !requireApiKey()) return;
   const target = $("upscaleTarget").value;
+  if (target === "8K") {
+    const srcImg = await loadImage(state.upscale.sourceDataUrl);
+    if (Math.max(srcImg.naturalWidth, srcImg.naturalHeight) < 2000) {
+      return showToast(`8K needs a ≥ 2K source (this one is ${srcImg.naturalWidth}×${srcImg.naturalHeight}). Upscale to 2K or 4K first.`);
+    }
+  }
   $("upscaleLoaderText").textContent = `Upscaling directly to ${target} (task: "upscale")...`;
   $("upscaleLoader").hidden = false;
   $("upscaleRunBtn").disabled = true;
@@ -1408,7 +1505,7 @@ $("upscaleRunBtn").addEventListener("click", async () => {
     const res = await callNanoBanana(payload, { ...payload, input: "[image-only input]" });
     if (!res.images?.length) throw new Error("No upscaled image returned.");
 
-    const resultUrl = toDataUrl(res.images[0]);
+    const resultUrl = toDataUrl(firstImageOrThrow(res));
     state.upscale.resultDataUrl = resultUrl;
     state.upscale.origImg = await loadImage(state.upscale.sourceDataUrl);
     state.upscale.upImg = await loadImage(resultUrl);
