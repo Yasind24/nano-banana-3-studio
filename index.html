@@ -54,7 +54,7 @@
         <span class="key-dot" id="keyStatusDot"></span>
         <span id="keyStatusLabel">Set API Key</span>
       </button>
-      <button class="btn-ghost" id="toggleTrayBtn" title="Session Media Gallery">
+      <button class="btn-ghost" id="toggleTrayBtn" title="Gallery (saved in this browser)">
         <span>Gallery</span>
         <span class="badge-count" id="trayCount">0</span>
       </button>
@@ -182,7 +182,7 @@
               <p>Drag the generated PNG anywhere on this card — Nano Banana 3 renders real transparency natively.</p>
             </div>
           </div>
-          <img id="alphaResultImg" class="draggable-asset" hidden alt="Generated asset" />
+          <img id="alphaResultImg" class="draggable-asset" draggable="false" hidden alt="Generated asset" title="Drag to move · double-click to recentre" />
           <div class="loader-overlay" id="alphaLoader" hidden>
             <div class="spinner"></div>
             <div class="loader-text">Synthesizing directly with <code>gemini-nano-banana-3</code>...</div>
@@ -714,10 +714,13 @@
   <!-- SESSION GALLERY DRAWER -->
   <aside class="tray-drawer" id="trayDrawer" hidden>
     <div class="tray-header">
-      <h3>Session Gallery</h3>
-      <button class="btn-ghost" id="closeTrayBtn">✕</button>
+      <h3>Gallery</h3>
+      <div class="tray-header-actions">
+        <button class="btn-ghost" id="clearGalleryBtn" disabled>Clear all</button>
+        <button class="btn-ghost" id="closeTrayBtn" aria-label="Close gallery">✕</button>
+      </div>
     </div>
-    <p class="tray-sub">Click any generated image to send it directly into another Nano Banana 3 lab.</p>
+    <p class="tray-sub">Send any image into another lab. Images are saved <strong>only in this browser</strong> (never uploaded) — up to 40, newest first.</p>
     <div class="tray-grid" id="trayGrid"></div>
   </aside>
 

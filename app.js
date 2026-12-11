@@ -390,18 +390,115 @@ function setSelectValue(select, value) {
   select.value = value;
 }
 
+// ============ PERSISTENT GALLERY (IndexedDB, this browser only) ============
+// Like the API key, gallery images never leave the visitor's device: they're kept in
+// this origin's IndexedDB so they survive reloads, and can be deleted from the drawer.
+const GALLERY_LIMIT = 40;
+
+const galleryDb = (() => {
+  const DB_NAME = "nb3_studio";
+  const STORE = "gallery";
+  let dbPromise = null;
+
+  function open() {
+    if (!("indexedDB" in window)) return Promise.reject(new Error("IndexedDB unavailable"));
+    dbPromise ??= new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = () => req.result.createObjectStore(STORE, { keyPath: "id" });
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    return dbPromise;
+  }
+
+  async function run(mode, fn) {
+    const db = await open();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE, mode);
+      const result = fn(tx.objectStore(STORE));
+      tx.oncomplete = () => resolve(result?.result);
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
+  }
+
+  return {
+    getAll: () => run("readonly", (s) => s.getAll()),
+    put: (record) => run("readwrite", (s) => s.put(record)),
+    remove: (id) => run("readwrite", (s) => s.delete(id)),
+    clear: () => run("readwrite", (s) => s.clear()),
+  };
+})();
+
+async function dataUrlToBlob(dataUrl) {
+  return (await fetch(dataUrl)).blob();
+}
+
+function blobToDataUrl(blob) {
+  return readFileAsDataUrl(blob);
+}
+
+function newGalleryId() {
+  return crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
 function addToGallery(dataUrl, label) {
-  state.gallery.unshift({ id: Date.now() + Math.random(), dataUrl, label });
-  if (state.gallery.length > 24) state.gallery.pop();
-  $("trayCount").textContent = String(state.gallery.length);
+  const item = { id: newGalleryId(), dataUrl, label, createdAt: Date.now() };
+  state.gallery.unshift(item);
+  const evicted = state.gallery.splice(GALLERY_LIMIT);
   renderGallery();
+
+  dataUrlToBlob(dataUrl)
+    .then((blob) => galleryDb.put({ id: item.id, label, createdAt: item.createdAt, blob }))
+    .then(() => Promise.all(evicted.map((e) => galleryDb.remove(e.id))))
+    .catch((err) => {
+      console.warn("Gallery not saved:", err);
+      if (err?.name === "QuotaExceededError") {
+        showToast("Browser storage is full — this image is only kept until you reload. Delete some gallery items to free space.");
+      }
+    });
+}
+
+async function deleteGalleryItem(id) {
+  state.gallery = state.gallery.filter((g) => g.id !== id);
+  renderGallery();
+  await galleryDb.remove(id).catch(() => {});
+}
+
+async function clearGallery() {
+  if (!state.gallery.length) return;
+  if (!confirm(`Delete all ${state.gallery.length} images saved in this browser? This can't be undone.`)) return;
+  state.gallery = [];
+  renderGallery();
+  await galleryDb.clear().catch(() => {});
+  showToast("Gallery cleared from this browser.");
+}
+
+async function loadSavedGallery() {
+  try {
+    const records = await galleryDb.getAll();
+    records.sort((a, b) => b.createdAt - a.createdAt);
+    const keep = records.slice(0, GALLERY_LIMIT);
+    const items = await Promise.all(
+      keep.map(async (r) => ({ id: r.id, label: r.label, createdAt: r.createdAt, dataUrl: await blobToDataUrl(r.blob) }))
+    );
+    // Anything generated while we were loading stays on top.
+    const known = new Set(state.gallery.map((g) => g.id));
+    state.gallery = [...state.gallery, ...items.filter((i) => !known.has(i.id))].slice(0, GALLERY_LIMIT);
+    renderGallery();
+    await Promise.all(records.slice(GALLERY_LIMIT).map((r) => galleryDb.remove(r.id)));
+  } catch (err) {
+    console.warn("Saved gallery unavailable:", err);
+  }
 }
 
 function renderGallery() {
+  $("trayCount").textContent = String(state.gallery.length);
+  $("clearGalleryBtn").disabled = state.gallery.length === 0;
   const grid = $("trayGrid");
   grid.innerHTML = "";
   if (state.gallery.length === 0) {
-    grid.innerHTML = '<div class="muted-note">Generate any image to see it here.</div>';
+    grid.innerHTML = '<div class="muted-note">Generate any image to see it here. Images are saved only in this browser.</div>';
     return;
   }
   for (const item of state.gallery) {
@@ -409,7 +506,13 @@ function renderGallery() {
     card.className = "tray-card";
     card.innerHTML = `
       <img src="${item.dataUrl}" alt="" />
-      <div class="tray-card-title">${escapeHtml(item.label)}</div>
+      <div class="tray-card-meta">
+        <div class="tray-card-title">${escapeHtml(item.label)}</div>
+        <div class="tray-card-tools">
+          <button data-act="dl" title="Download PNG" aria-label="Download">↓</button>
+          <button data-act="del" title="Delete from this browser" aria-label="Delete">✕</button>
+        </div>
+      </div>
       <div class="tray-card-actions">
         <button data-target="layers">→ 3D Layers</button>
         <button data-target="mask">→ Mask</button>
@@ -417,12 +520,17 @@ function renderGallery() {
         <button data-target="upscale">→ Upscale</button>
       </div>
     `;
-    card.querySelectorAll("button").forEach((btn) => {
+    card.querySelectorAll("[data-target]").forEach((btn) => {
       btn.addEventListener("click", () => {
         sendImageToTab(item.dataUrl, btn.dataset.target);
         $("trayDrawer").hidden = true;
       });
     });
+    card.querySelector('[data-act="dl"]').addEventListener("click", () => {
+      const ext = (item.dataUrl.match(/^data:image\/(\w+)/)?.[1] || "png").replace("jpeg", "jpg");
+      downloadDataUrl(item.dataUrl, `nano-banana-3-${item.id.slice(0, 8)}.${ext}`);
+    });
+    card.querySelector('[data-act="del"]').addEventListener("click", () => deleteGalleryItem(item.id));
     grid.appendChild(card);
   }
 }
@@ -456,6 +564,7 @@ $("toggleTrayBtn").addEventListener("click", () => {
 $("closeTrayBtn").addEventListener("click", () => {
   $("trayDrawer").hidden = true;
 });
+$("clearGalleryBtn").addEventListener("click", clearGallery);
 
 // ============ TAB 1: ALPHA STUDIO ============
 $("alphaPresets").addEventListener("click", (e) => {
@@ -474,22 +583,56 @@ $("backdropSwitcher").addEventListener("click", (e) => {
 
 (() => {
   const img = $("alphaResultImg");
-  let dragging = false, sx = 0, sy = 0, ox = 0, oy = 0;
+  const viewport = $("alphaViewport");
+  let dragging = false, sx = 0, sy = 0, ox = 0, oy = 0, bounds = null;
+
+  // Without this the browser starts its own image drag-and-drop a few pixels in,
+  // which fires pointercancel and freezes the custom drag.
+  img.draggable = false;
+  img.addEventListener("dragstart", (e) => e.preventDefault());
+
   img.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
     dragging = true;
     sx = e.clientX;
     sy = e.clientY;
     ox = state.alpha.dragX;
     oy = state.alpha.dragY;
+    // Keep the asset's centre inside the viewport. (Its edges are often fully transparent,
+    // so keeping only an edge strip on screen could still make it look lost.)
+    const vr = viewport.getBoundingClientRect();
+    const ir = img.getBoundingClientRect();
+    const cx = ir.left + ir.width / 2;
+    const cy = ir.top + ir.height / 2;
+    const margin = 24;
+    bounds = {
+      minX: ox + (vr.left + margin - cx),
+      maxX: ox + (vr.right - margin - cx),
+      minY: oy + (vr.top + margin - cy),
+      maxY: oy + (vr.bottom - margin - cy),
+    };
+    img.classList.add("dragging");
     img.setPointerCapture(e.pointerId);
   });
   img.addEventListener("pointermove", (e) => {
     if (!dragging) return;
-    state.alpha.dragX = ox + (e.clientX - sx);
-    state.alpha.dragY = oy + (e.clientY - sy);
+    const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+    state.alpha.dragX = clamp(ox + (e.clientX - sx), bounds.minX, bounds.maxX);
+    state.alpha.dragY = clamp(oy + (e.clientY - sy), bounds.minY, bounds.maxY);
     img.style.transform = `translate(${state.alpha.dragX}px, ${state.alpha.dragY}px)`;
   });
-  for (const ev of ["pointerup", "pointercancel"]) img.addEventListener(ev, () => (dragging = false));
+  const endDrag = () => {
+    dragging = false;
+    img.classList.remove("dragging");
+  };
+  for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) img.addEventListener(ev, endDrag);
+  // Double-click recentres the asset.
+  img.addEventListener("dblclick", () => {
+    state.alpha.dragX = 0;
+    state.alpha.dragY = 0;
+    img.style.transform = "translate(0px, 0px)";
+  });
 })();
 
 async function runAlphaGenerate(isFollowup = false) {
@@ -1596,8 +1739,10 @@ $("upscaleDownloadBtn").addEventListener("click", () => {
   if (state.upscale.resultDataUrl) downloadDataUrl(state.upscale.resultDataUrl, "nano-banana-3-upscaled.png");
 });
 
-// Init BYOK UI state
+// Init BYOK UI state + restore this browser's saved gallery
 updateKeyUi();
+renderGallery();
+loadSavedGallery();
 
 // Dynamic scrollbars: show only while actively scrolling an element
 (() => {

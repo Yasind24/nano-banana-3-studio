@@ -25,3 +25,4 @@ npx skills add Yasind24/nano-banana-3-studio
 
 - **100% static site** — no backend server, no embedded keys, no secrets in git.
 - Visitors enter their own paid-tier Gemini API key (`AIza...`), stored only in their browser (`sessionStorage` by default, or optional `localStorage`) and sent directly to `https://generativelanguage.googleapis.com/v1beta/interactions`.
+- Generated and uploaded images in the gallery are saved only in the visitor's browser (IndexedDB, up to 40, newest first) so they survive reloads. They are never uploaded anywhere, and can be deleted one by one or with **Clear all**.
