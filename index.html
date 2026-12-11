@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Nano Banana 3 — Live Capabilities Studio (BYOK)</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <meta name="theme-color" content="#09090c" />
   <meta name="description" content="Interactive real-time showcase of Google's Gemini Nano Banana 3 image model: native alpha transparency, 3D registered layer decomposition, hard mask editing, editable layered SVG, dense visual perception (3D relighting & depth parallax), and 4K/8K upscaling." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -540,10 +542,18 @@
             <button class="pill" id="percViewInteractive" disabled>⚡ Live 3D Interactive FX</button>
           </div>
           <div class="control-group" id="percLightControls" hidden>
-            <span class="toolbar-label">Light Color:</span>
-            <input type="color" id="percLightColor" value="#ffd466" />
-            <span class="toolbar-label">Intensity:</span>
-            <input type="range" id="percLightIntensity" min="0.4" max="2.5" step="0.1" value="1.5" />
+            <span class="toolbar-label">Light:</span>
+            <div class="color-swatches" id="percLightSwatches">
+              <button class="swatch active" data-color="#ffd466" style="background:#ffd466" title="Warm Gold"></button>
+              <button class="swatch" data-color="#38bdf8" style="background:#38bdf8" title="Cyber Cyan"></button>
+              <button class="swatch" data-color="#f472b6" style="background:#f472b6" title="Neon Magenta"></button>
+              <button class="swatch" data-color="#34d399" style="background:#34d399" title="Emerald"></button>
+              <button class="swatch" data-color="#f87171" style="background:#f87171" title="Crimson"></button>
+              <button class="swatch" data-color="#ffffff" style="background:#ffffff" title="Studio White"></button>
+            </div>
+            <input type="color" id="percLightColor" value="#ffd466" title="Custom Light Color" />
+            <span class="toolbar-label">Power:</span>
+            <input type="range" id="percLightIntensity" min="0.5" max="2.8" step="0.1" value="1.7" />
           </div>
         </div>
 

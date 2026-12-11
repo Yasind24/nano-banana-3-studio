@@ -1181,17 +1181,17 @@ function renderPerceptionFx() {
         const dist = Math.hypot(dx, dy, dz) || 1;
         dx /= dist; dy /= dist; dz /= dist;
 
-        const atten = 1 / (1 + (dist / (w * 0.65)) ** 2);
+        const atten = 1 / (1 + (dist / (w * 0.62)) ** 2);
         const ndotl = Math.max(0, nx * dx + ny * dy + nz * dz);
         let hx = dx, hy = dy, hz = dz + 1;
         const hLen = Math.hypot(hx, hy, hz) || 1;
-        const spec = Math.pow(Math.max(0, (nx * hx + ny * hy + nz * hz) / hLen), 24) * 0.55 * atten;
+        const spec = Math.pow(Math.max(0, (nx * hx + ny * hy + nz * hz) / hLen), 20) * 0.72 * atten;
 
-        const ambient = 0.22;
+        const ambient = 0.16;
         const diff = ndotl * atten;
-        dst[i]     = Math.min(255, src[i]     * (ambient + diff * lrf) + spec * lr);
-        dst[i + 1] = Math.min(255, src[i + 1] * (ambient + diff * lgf) + spec * lg);
-        dst[i + 2] = Math.min(255, src[i + 2] * (ambient + diff * lbf) + spec * lb);
+        dst[i]     = Math.min(255, src[i]     * (ambient + diff * lrf) + spec * lr * 1.15);
+        dst[i + 1] = Math.min(255, src[i + 1] * (ambient + diff * lgf) + spec * lg * 1.15);
+        dst[i + 2] = Math.min(255, src[i + 2] * (ambient + diff * lbf) + spec * lb * 1.15);
         dst[i + 3] = 255;
       }
     }
@@ -1226,7 +1226,25 @@ $("percFxCanvas").addEventListener("pointermove", (e) => {
   state.perception.mouseY = (e.clientY - rect.top) / rect.height;
   renderPerceptionFx();
 });
-$("percLightColor").addEventListener("input", renderPerceptionFx);
+$("percFxCanvas").addEventListener("pointerdown", (e) => {
+  const rect = e.target.getBoundingClientRect();
+  state.perception.mouseX = (e.clientX - rect.left) / rect.width;
+  state.perception.mouseY = (e.clientY - rect.top) / rect.height;
+  renderPerceptionFx();
+});
+function setPercLightColor(hex) {
+  $("percLightColor").value = hex;
+  $("percLightSwatches")?.querySelectorAll(".swatch").forEach((s) => {
+    s.classList.toggle("active", s.dataset.color?.toLowerCase() === hex.toLowerCase());
+  });
+  renderPerceptionFx();
+}
+$("percLightSwatches")?.addEventListener("click", (e) => {
+  const sw = e.target.closest(".swatch");
+  if (sw?.dataset.color) setPercLightColor(sw.dataset.color);
+});
+$("percLightColor").addEventListener("input", (e) => setPercLightColor(e.target.value));
+$("percLightColor").addEventListener("change", (e) => setPercLightColor(e.target.value));
 $("percLightIntensity").addEventListener("input", renderPerceptionFx);
 
 $("percViewWipe").addEventListener("click", () => {
@@ -1465,3 +1483,22 @@ $("upscaleDownloadBtn").addEventListener("click", () => {
 
 // Init BYOK UI state
 updateKeyUi();
+
+// Dynamic scrollbars: show only while actively scrolling an element
+(() => {
+  const timers = new WeakMap();
+  document.addEventListener(
+    "scroll",
+    (e) => {
+      const target = e.target === document ? document.documentElement : e.target;
+      if (!target || !target.classList) return;
+      target.classList.add("is-scrolling");
+      clearTimeout(timers.get(target));
+      timers.set(
+        target,
+        setTimeout(() => target.classList.remove("is-scrolling"), 850)
+      );
+    },
+    true
+  );
+})();
